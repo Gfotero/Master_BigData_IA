@@ -1,0 +1,9 @@
+{
+	"nodes":[
+		{"id":"66cfc8cc572a3884","type":"file","file":"Programa_Onboarding/Bloque2/DADA-T2-infografia-metodo-sift.png","x":-463,"y":-294,"width":299,"height":400},
+		{"id":"24c675b13e54ceb0","type":"file","file":"Programa_Onboarding/Bloque2/Resumen3IdeasClaves.png","x":0,"y":-340,"width":400,"height":224}
+	],
+	"edges":[
+		{"id":"c902716b526294ff","fromNode":"66cfc8cc572a3884","fromSide":"right","toNode":"24c675b13e54ceb0","toSide":"bottom"}
+	]
+}

@@ -1,0 +1,10 @@
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.trash/
+.env
+.env.*
+*.pem
+__pycache__/
+.venv/
+node_modules/

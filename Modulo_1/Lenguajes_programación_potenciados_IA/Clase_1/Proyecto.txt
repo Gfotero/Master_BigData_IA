@@ -1,0 +1,23 @@
+Objetivo:
+Practicar los fundamentos de Python (lectura de ficheros, tipos básicos, bucles, condicionales y estructuras de datos simples) mediante la carga en memoria de un fichero CSV local (viviendas.csv) que contiene los campos: MedInc, HouseAge, AveRooms, AveBedrms, Population, AveOccup, Latitude, Longitude, MedHouseVal. La aplicación deberá permitir realizar búsquedas filtrando por el número promedio de habitaciones (AveRooms).
+
+Restricciones:
+Se deben utilizar únicamente conceptos básicos de Python (variables, tipos, listas/diccionarios, iteraciones y condicionales).
+Para el acceso y tratamiento de datos, se permite el uso de las librerías que se consideren necesarias, incluso de terceros.
+Es obligatorio incluir un fichero requirements.txt y subirlo junto con la práctica.
+
+Datos:
+Utiliza el archivo CSV de Inmobiliaria indicado en el Sprint 1 (Ver recursos disponibles). También es posible acceder a los datos instalando la librería “scikit-learn” y consultando los “datasets” de la propia librería.
+
+Requisitos de implementación:
+
+Cargar el CSV local utilizando el módulo estándar csv (o una alternativa básica equivalente).
+“Bindear” cada columna del CSV a una estructura de Python, de modo que cada campo (por ejemplo, AveRooms o MedHouseVal) tenga su correspondencia directa como atributo o clave con el mismo nombre.
+Se recomienda utilizar una lista de diccionarios o una estructura iterable indexada para recorrer los datos.
+
+Validar y normalizar el valor de entrada introducido por el usuario (convertir la cadena de texto a número flotante) para poder utilizarlo como criterio numérico de búsqueda.
+Implementar una búsqueda por número mínimo de habitaciones (AveRooms) que devuelva, como mínimo, las siguientes propiedades: MedInc, HouseAge, AveRooms, Population, MedHouseVal.
+Mostrar la salida por consola de forma clara y legible.
+
+Entregables:
+Un archivo comprimido (ZIP o similar) que contenga el código fuente utilizado y el fichero requirements.txt.
