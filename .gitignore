@@ -8,3 +8,6 @@
 __pycache__/
 .venv/
 node_modules/
+
+# Archivos comprimidos de entrega (se generan a partir del código)
+*.zip
