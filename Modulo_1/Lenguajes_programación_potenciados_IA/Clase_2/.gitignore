@@ -1,0 +1,3 @@
+# Paneles HTML interactivos: pesan ~5 MB cada uno y se regeneran con
+# python generar_capturas.py (los PNG sí se versionan)
+salidas/*.html

@@ -1,0 +1,26 @@
+Objetivo de la actividad: Obtener visualizaciones gráficas a partir de datos del mercado residencial de California utilizando datos accesibles desde la librería “scikit-learn” o desde los recursos disponibles de la asignatura.
+
+Descripción: En esta actividad se debe evolucionar el punto funcional alcanzado en la actividad anterior, manteniendo la lectura del fichero CSV local (viviendas.csv), pero incorporando una capa de presentación gráfica y filtrado avanzado. Se deberá comprobar que toda la lógica desarrollada en el Sprint 1 (carga de datos, lectura con la librería estándar y tratamiento de la información) sigue funcionando como base del programa. Una vez asegurada la ingesta de los datos locales, se incorporarán visualizaciones gráficas interactivas. Para ello, se seleccionarán hasta cinco distritos residenciales (tras aplicar un filtro previo por consola, como número de habitaciones o rango de precio) y se representarán sus métricas clave utilizando una librería de visualización (por ejemplo, Matplotlib, Seaborn o Plotly).
+
+Requerimientos:
+
+Mantener la carga de datos local desde el archivo viviendas.csv desarrollado en el Sprint 1.
+
+Permitir al usuario filtrar o seleccionar hasta cinco distritos residenciales mediante la entrada por consola.
+
+Representar gráficamente los distritos seleccionados. Cada gráfica deberá incluir, como mínimo, tres propiedades del conjunto de datos (por ejemplo: MedInc, AveRooms, MedHouseVal).
+
+Adjuntar la imagen generada a partir de la visualización, mediante una captura de pantalla.
+
+Adjuntar el código fuente utilizado junto con la captura.
+
+Incluir obligatoriamente el fichero requirements.txt.
+
+
+Criterios de entrega para el Sprint 2:
+
+Formato: Código Python (*.py).
+
+Otros criterios relevantes:
+
+Se valorará especialmente que el código sea reutilizable.

@@ -1,0 +1,33 @@
+# Explorador de viviendas de California — Sprint 2 (comparar distritos con Plotly)
+#
+# Entorno de desarrollo y pruebas:
+#   Sistema operativo:  Linux, Kubuntu 26.04.1 LTS "Resolute Raccoon"
+#                       (base Ubuntu 26.04, KDE Plasma 6.6.6, kernel 7.0.0-44-generic)
+#
+# Python recomendado: 3.13 (probado con 3.13.13)
+# Python mínimo:      3.12 (lo exigen numpy 2.5 y contourpy 1.4, dependencia de matplotlib)
+#
+# Instalación:
+#   python3.13 -m venv .venv
+#   source .venv/bin/activate        (Windows: .venv\Scripts\activate)
+#   pip install -r requirements.txt
+#   python main.py
+#
+# La carga del CSV y la búsqueda/filtrado (datos.py, buscar_viviendas.py,
+# distritos.py) solo usan la biblioteca estándar.
+#
+# Sprint 2 — panel interactivo de distritos (graficos_plotly.py):
+#   plotly  genera el HTML interactivo (se abre en el navegador, sin internet).
+#   kaleido exporta el PNG; necesita Google Chrome o Chromium instalado.
+#           Si no lo hay: "kaleido_get_chrome" lo descarga, o usa el botón de
+#           cámara del HTML. Sin Chrome el programa sigue funcionando.
+plotly==7.2.0
+kaleido==1.5.2
+
+# Sprint 1 — informe de calidad y gráficos exploratorios (seaborn).
+# En Linux, para que se abran en ventana hace falta tkinter (paquete del
+# sistema python3-tk); sin él los gráficos se guardan igual como PNG.
+numpy==2.5.5
+pandas==2.3.3
+matplotlib==3.11.2
+seaborn==0.13.2
