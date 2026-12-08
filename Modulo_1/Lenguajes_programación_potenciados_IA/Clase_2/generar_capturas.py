@@ -18,6 +18,14 @@ from graficos_plotly import Referencia, comparar_distritos
 
 # (filtro, columna de orden, descendente, texto del orden)
 ESCENARIOS = [
+    # Corrida 1 (capturas reales): viviendas pequeñas en barrios de ingreso
+    # bajo, de la más barata a la más cara.
+    ({"AveRooms": (2, 4), "MedInc": (None, 3)}, "MedHouseVal", False,
+     "valor de la vivienda, de menor a mayor"),
+    # Corrida 2 (capturas reales): ingreso alto y viviendas amplias, las más
+    # baratas primero; aparecen las "gangas" del interior (Fresno, Riverside).
+    ({"AveRooms": (5, 8), "MedInc": (8, None)}, "MedHouseVal", False,
+     "valor de la vivienda, de menor a mayor"),
     # Familias: viviendas amplias (6-8 estancias) por debajo de 400.000 USD,
     # las de mayor ingreso del barrio.
     ({"AveRooms": (6, 8), "MedHouseVal": (2, 4)}, "MedInc", True, "ingreso, de mayor a menor"),

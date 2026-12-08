@@ -1,7 +1,7 @@
 """Comprueba que la lógica del Sprint 1 sigue funcionando y prueba lo nuevo.
 
 Solo usa unittest (biblioteca estándar):
-    python -m unittest -v test_sprint1
+    python pruebas.py   (o bien: python -m unittest -v pruebas)
 """
 
 import csv

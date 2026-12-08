@@ -35,9 +35,8 @@ MAX_DISTRITOS = 5
 # y etiqueta D1..D5 junto a cada marca, para no depender solo del color.
 COLORES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]
 SIMBOLOS = ["circle", "square", "diamond", "triangle-up", "star"]
-# Posiciones alternas de la etiqueta D1..D5 para que no se pisen si dos
-# distritos quedan muy cerca.
-POSICIONES_TEXTO = ["top center", "bottom center", "middle right", "middle left", "top left"]
+# Las etiquetas D1..D5 y los nombres de ciudad se colocan con
+# colocar_etiquetas(), que busca para cada una el hueco libre más cercano.
 GRIS_FONDO = "#d6d6d6"
 GRIS_FILTRO = "#8f8f8f"
 TINTA = "#191919"
@@ -80,6 +79,14 @@ CIUDADES = [
     ("Palm Springs", 33.83, -116.55),
 ]
 CIUDADES_MAPA = ["San Francisco", "Sacramento", "Fresno", "Los Ángeles", "San Diego"]
+
+# Rangos fijos del mapa y tamaño del área de dibujo (en píxeles) del panel:
+# se usan para convertir coordenadas en píxeles al colocar las etiquetas.
+RANGO_LON = (-124.6, -114.0)
+RANGO_LAT = (32.4, 42.1)
+ANCHO_PANEL, ALTO_PANEL = 1500, 1560
+MARGENES = {"l": 70, "r": 40, "t": 140, "b": 20}
+CORRECCION_LAT = 1 / math.cos(math.radians(37))
 
 
 # --------------------------------------------------------------------------
@@ -261,27 +268,27 @@ def trazas_fondo(viviendas, filtradas, x, y):
     return trazas
 
 
+def diametro_marcador(distrito, tamano=None):
+    """Diámetro en píxeles; con 'tamano' el área sigue a esa columna."""
+    if not tamano:
+        return 16
+    area = max(min(distrito[tamano], 12), 2)  # acotada para que se lea bien
+    return 10 + 4 * math.sqrt(area)
+
+
 def trazas_distritos_xy(distritos, x, y, tamano=None, mostrar_leyenda=False):
-    """Un punto por distrito; 'tamano' (columna) controla el área del marcador."""
+    """Un punto por distrito; la etiqueta D1..D5 va aparte (anotaciones)."""
     trazas = []
     for i, distrito in enumerate(distritos):
-        if tamano:
-            # Área proporcional a la columna, acotada para que se lea bien.
-            area = max(min(distrito[tamano], 12), 2)
-            diametro = 10 + 4 * math.sqrt(area)
-        else:
-            diametro = 16
+        diametro = diametro_marcador(distrito, tamano)
         trazas.append(
             go.Scatter(
                 x=[distrito[x]],
                 y=[distrito[y]],
-                mode="markers+text",
+                mode="markers",
                 name=nombre_corto(i + 1, distrito),
                 legendgroup=str(i),
                 showlegend=mostrar_leyenda,
-                text=[f"D{i + 1}"],
-                textposition=POSICIONES_TEXTO[i],
-                textfont={"color": TINTA, "size": 12},
                 marker={"color": COLORES[i], "symbol": SIMBOLOS[i], "size": diametro,
                         "line": {"color": "white", "width": 2}},
                 hovertext=[ficha_hover(i + 1, distrito)],
@@ -296,15 +303,157 @@ def traza_ciudades():
     return go.Scatter(
         x=[lon for _, _, lon in ciudades],
         y=[lat for _, lat, _ in ciudades],
-        mode="markers+text",
-        text=[nombre for nombre, _, _ in ciudades],
-        textposition="middle right",
-        textfont={"color": TINTA_SECUNDARIA, "size": 10},
+        mode="markers",
+        hovertext=[nombre for nombre, _, _ in ciudades],
         marker={"symbol": "x-thin", "size": 7, "color": TINTA_SECUNDARIA,
                 "line": {"width": 1.5, "color": TINTA_SECUNDARIA}},
         showlegend=False,
         hoverinfo="text",
     )
+
+
+# --------------------------------------------------------------------------
+# Colocación de etiquetas sin solapes
+# --------------------------------------------------------------------------
+
+
+def _solape(a, b):
+    """Área común de dos cajas (x0, y0, x1, y1) en píxeles."""
+    ancho = min(a[2], b[2]) - max(a[0], b[0])
+    alto = min(a[3], b[3]) - max(a[1], b[1])
+    return ancho * alto if ancho > 0 and alto > 0 else 0
+
+
+def _cruza(px, py, qx, qy, cx, cy, radio):
+    """True si el segmento P-Q pasa a menos de 'radio' del punto C."""
+    vx, vy = qx - px, qy - py
+    t = max(0, min(1, ((cx - px) * vx + (cy - py) * vy) / max(vx * vx + vy * vy, 1e-9)))
+    return math.hypot(px + t * vx - cx, py + t * vy - cy) < radio
+
+
+def _candidatos(radios):
+    """Desplazamientos (dx, dy) en píxeles, de más cerca a más lejos.
+
+    Primero derecha, arriba, izquierda y abajo; después las diagonales.
+    dy positivo = hacia arriba.
+    """
+    angulos = [0, 90, 180, 270, 45, 135, 225, 315, 22, 158, 202, 338]
+    return [(r * math.cos(math.radians(g)), r * math.sin(math.radians(g)))
+            for r in radios for g in angulos]
+
+
+def colocar_etiquetas(puntos, ancho, alto, ocupado=None, radios=(14, 24, 38, 56, 78)):
+    """Elige, para cada punto, el desplazamiento de su etiqueta.
+
+    puntos: dicts con 'x', 'y' (píxeles, origen abajo a la izquierda),
+    'ancho' y 'alto' de la etiqueta y 'radio' del marcador. ancho/alto:
+    tamaño del área de dibujo. ocupado: cajas ya en uso (se amplía).
+    Algoritmo voraz: cada etiqueta toma el candidato que menos se solapa con
+    las etiquetas ya colocadas, los marcadores y los bordes; a igualdad de
+    solape gana el más cercano a su punto y el que se aleja de los vecinos
+    (así un grupo apiñado abre sus etiquetas en abanico).
+    Devuelve ([(dx, dy), ...], cajas ocupadas).
+    """
+    ocupado = list(ocupado or [])
+    marcadores = [(p["x"] - p["radio"], p["y"] - p["radio"],
+                   p["x"] + p["radio"], p["y"] + p["radio"]) for p in puntos]
+    elegidos = []
+    for p in puntos:
+        # Dirección "hacia fuera": suma de vectores desde los vecinos cercanos.
+        hx = hy = 0.0
+        for q in puntos:
+            distancia = math.hypot(p["x"] - q["x"], p["y"] - q["y"])
+            if q is not p and distancia < 80:
+                hx += (p["x"] - q["x"]) / max(distancia, 1)
+                hy += (p["y"] - q["y"]) / max(distancia, 1)
+        norma = math.hypot(hx, hy)
+        mejor, mejor_coste = (0, p["radio"] + p["alto"]), float("inf")
+        for dx, dy in _candidatos([r + p["radio"] for r in radios]):
+            # La caja se ancla por el lado más próximo al punto.
+            cx = p["x"] + dx + math.copysign(p["ancho"] / 2, dx) * (abs(dx) > 1)
+            cy = p["y"] + dy + math.copysign(p["alto"] / 2, dy) * (abs(dy) > 1)
+            caja = (cx - p["ancho"] / 2, cy - p["alto"] / 2,
+                    cx + p["ancho"] / 2, cy + p["alto"] / 2)
+            fuera = (max(0, -caja[0]) + max(0, caja[2] - ancho)
+                     + max(0, -caja[1]) + max(0, caja[3] - alto))
+            coste = (sum(_solape(caja, o) for o in ocupado)
+                     + sum(_solape(caja, m) for m in marcadores)
+                     + 50 * fuera + 0.5 * math.hypot(dx, dy))
+            # Penaliza que la línea guía pase por encima de otro marcador.
+            coste += 400 * sum(_cruza(p["x"], p["y"], cx, cy, q["x"], q["y"], q["radio"])
+                               for q in puntos if q is not p)
+            if norma > 0.3:  # penaliza apuntar hacia el grupo
+                coseno = (dx * hx + dy * hy) / (norma * math.hypot(dx, dy))
+                coste += 40 * (1 - coseno)
+            if coste < mejor_coste:
+                mejor, mejor_coste, mejor_caja = (cx - p["x"], cy - p["y"]), coste, caja
+        ocupado.append(mejor_caja)
+        elegidos.append(mejor)
+    return elegidos, ocupado
+
+
+def _escala_ejes(fig, eje, rango_x, rango_y, proporcion=None):
+    """Píxeles por unidad (x, y) de un subgráfico y su tamaño en píxeles."""
+    dominio_x = fig.layout[f"xaxis{eje}"].domain
+    dominio_y = fig.layout[f"yaxis{eje}"].domain
+    ancho = (ANCHO_PANEL - MARGENES["l"] - MARGENES["r"]) * (dominio_x[1] - dominio_x[0])
+    alto = (ALTO_PANEL - MARGENES["t"] - MARGENES["b"]) * (dominio_y[1] - dominio_y[0])
+    ex = ancho / (rango_x[1] - rango_x[0])
+    ey = alto / (rango_y[1] - rango_y[0])
+    if proporcion:  # ejes ligados (mapa): manda la escala más restrictiva
+        ex = min(ex, ey / proporcion)
+        ey = ex * proporcion
+    return ex, ey, ancho, alto
+
+
+def etiquetar_distritos(fig, distritos, x, y, eje, rango_x, rango_y,
+                        tamano=None, ciudades=(), proporcion=None):
+    """Añade D1..D5 (y nombres de ciudad) como anotaciones que no se pisan."""
+    ex, ey, ancho, alto = _escala_ejes(fig, eje, rango_x, rango_y, proporcion)
+    a_pixeles = lambda vx, vy: ((vx - rango_x[0]) * ex, (vy - rango_y[0]) * ey)
+
+    puntos = []
+    for i, d in enumerate(distritos):
+        px, py = a_pixeles(d[x], d[y])
+        puntos.append({"x": px, "y": py, "ancho": 26, "alto": 16,
+                       "radio": diametro_marcador(d, tamano) / 2 + 1})
+    # Las cruces de las ciudades también ocupan sitio.
+    cruces = []
+    for _, lat, lon in ciudades:
+        cx, cy = a_pixeles(lon, lat)
+        cruces.append((cx - 4, cy - 4, cx + 4, cy + 4))
+    desplazamientos, ocupado = colocar_etiquetas(puntos, ancho, alto, cruces)
+
+    for i, (d, (dx, dy)) in enumerate(zip(distritos, desplazamientos)):
+        lejos = math.hypot(dx, dy) > puntos[i]["radio"] + 16
+        fig.add_annotation(
+            x=d[x], y=d[y], xref=f"x{eje}", yref=f"y{eje}",
+            text=f"D{i + 1}", ax=dx, ay=-dy,  # en Plotly ay positivo = abajo
+            showarrow=True, arrowhead=0,
+            arrowcolor=COLORES[i] if lejos else "rgba(0,0,0,0)", arrowwidth=1.5,
+            standoff=puntos[i]["radio"],
+            font={"color": TINTA, "size": 12, "weight": "bold"},
+            bgcolor="rgba(255,255,255,0.85)", borderpad=1,
+        )
+
+    if ciudades:
+        etiquetas = []
+        for nombre, lat, lon in ciudades:
+            cx, cy = a_pixeles(lon, lat)
+            etiquetas.append({"x": cx, "y": cy, "ancho": 6 * len(nombre) + 4,
+                              "alto": 13, "radio": 4})
+        desplazamientos, _ = colocar_etiquetas(
+            etiquetas, ancho, alto, ocupado + [m for p in puntos for m in [(
+                p["x"] - p["radio"], p["y"] - p["radio"],
+                p["x"] + p["radio"], p["y"] + p["radio"])]],
+            radios=(4, 12, 22))
+        for (nombre, lat, lon), (dx, dy) in zip(ciudades, desplazamientos):
+            fig.add_annotation(
+                x=lon, y=lat, xref=f"x{eje}", yref=f"y{eje}", text=nombre,
+                showarrow=False, xshift=dx, yshift=dy,
+                font={"color": TINTA_SECUNDARIA, "size": 10},
+                bgcolor="rgba(255,255,255,0.7)",
+            )
 
 
 def traza_ficha(distritos):
@@ -406,6 +555,10 @@ def panel_distritos(viviendas, distritos, filtradas=None, descripcion="", ref=No
         fig.add_trace(traza, row=2, col=1)
     for traza in trazas_distritos_xy(distritos, "MedInc", "MedHouseVal", tamano="AveRooms"):
         fig.add_trace(traza, row=2, col=1)
+    rango_ingreso = (-0.5, math.ceil(max(v["MedInc"] for v in viviendas)) + 0.5)
+    rango_valor = (-0.3, 5.3)
+    etiquetar_distritos(fig, distritos, "MedInc", "MedHouseVal", 2,
+                        rango_ingreso, rango_valor, tamano="AveRooms")
 
     for traza in trazas_fondo(viviendas, filtradas, "Longitude", "Latitude"):
         traza.showlegend = False
@@ -413,14 +566,17 @@ def panel_distritos(viviendas, distritos, filtradas=None, descripcion="", ref=No
     fig.add_trace(traza_ciudades(), row=2, col=2)
     for traza in trazas_distritos_xy(distritos, "Longitude", "Latitude"):
         fig.add_trace(traza, row=2, col=2)
+    etiquetar_distritos(fig, distritos, "Longitude", "Latitude", 3, RANGO_LON, RANGO_LAT,
+                        ciudades=[c for c in CIUDADES if c[0] in CIUDADES_MAPA],
+                        proporcion=CORRECCION_LAT)
 
     fig.add_trace(traza_ficha(distritos), row=3, col=1)
 
-    _estilo(fig, distritos, filtradas, descripcion)
+    _estilo(fig, distritos, filtradas, descripcion, rango_ingreso, rango_valor)
     return fig
 
 
-def _estilo(fig, distritos, filtradas, descripcion):
+def _estilo(fig, distritos, filtradas, descripcion, rango_ingreso, rango_valor):
     n = len(distritos)
     subtitulo = f"Filtro: {descripcion}" if descripcion else ""
     if filtradas:
@@ -445,9 +601,9 @@ def _estilo(fig, distritos, filtradas, descripcion):
         barmode="group",
         bargap=0.25,
         bargroupgap=0.08,
-        width=1500,
-        height=1560,
-        margin={"l": 70, "r": 40, "t": 140, "b": 20},
+        width=ANCHO_PANEL,
+        height=ALTO_PANEL,
+        margin=MARGENES,
         legend={
             "orientation": "h",
             "x": 0.01,
@@ -479,13 +635,15 @@ def _estilo(fig, distritos, filtradas, descripcion):
     fig.update_xaxes(**ejes)
     fig.update_yaxes(**ejes)
     fig.update_yaxes(title_text="veces la mediana", rangemode="tozero", row=1, col=2)
-    fig.update_xaxes(title_text="MedInc · ingreso mediano (x10k USD)", row=2, col=1)
-    fig.update_yaxes(title_text="MedHouseVal · valor (x100k USD)", row=2, col=1)
-    fig.update_xaxes(title_text="Longitud", range=[-124.6, -114.0], row=2, col=2)
+    fig.update_xaxes(title_text="MedInc · ingreso mediano (x10k USD)",
+                     range=list(rango_ingreso), row=2, col=1)
+    fig.update_yaxes(title_text="MedHouseVal · valor (x100k USD)",
+                     range=list(rango_valor), row=2, col=1)
+    fig.update_xaxes(title_text="Longitud", range=list(RANGO_LON), row=2, col=2)
     # Un grado de longitud mide menos que uno de latitud a ~36° N: se corrige
     # la proporción para que California no salga deformada.
-    fig.update_yaxes(title_text="Latitud", range=[32.4, 42.1], row=2, col=2,
-                     scaleanchor="x3", scaleratio=1 / math.cos(math.radians(37)))
+    fig.update_yaxes(title_text="Latitud", range=list(RANGO_LAT), row=2, col=2,
+                     scaleanchor="x3", scaleratio=CORRECCION_LAT)
     fig.add_annotation(
         text="tope del censo: 500.001 USD",
         x=0.98, y=5.0, xref="x2 domain", yref="y2", xanchor="right", yanchor="bottom",

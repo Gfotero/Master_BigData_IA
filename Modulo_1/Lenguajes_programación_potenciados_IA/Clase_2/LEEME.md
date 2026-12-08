@@ -16,8 +16,8 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 python main.py                     # aplicación interactiva (menú)
-python -m unittest -v test_sprint1 # comprueba Sprint 1 + Sprint 2 (17 pruebas)
-python generar_capturas.py         # regenera los paneles de ejemplo en salidas/
+python pruebas.py                  # comprueba Sprint 1 + Sprint 2 (17 pruebas)
+python generar_capturas.py         # regenera los 5 paneles de ejemplo en salidas/
 ```
 
 Python 3.12 o superior (probado con 3.13.13). Para exportar el PNG, `kaleido`
@@ -51,7 +51,25 @@ Navegación igual que en el Sprint 1: `v` o `0` = volver, `q` = salir.
 Interactividad: tooltips en todas las marcas, zoom/desplazamiento, y la
 leyenda oculta o muestra un distrito en todas las gráficas a la vez (doble clic
 = aislarlo). Cada distrito tiene color, símbolo y etiqueta propios (D1…D5) para
-no depender solo del color.
+no depender solo del color. Las etiquetas D1…D5 y los nombres de ciudad se
+colocan automáticamente en el hueco libre más cercano (con una línea guía del
+color del distrito si quedan lejos), así no se pisan aunque los distritos
+estén muy juntos.
+
+## Capturas de la entrega (`capturas/`)
+
+Dos corridas reales con el menú, cada una con su captura de consola (filtro,
+orden y selección) y del panel en el navegador:
+
+| Corrida | Filtro | Orden | Distritos (fila) | Capturas |
+|---|---|---|---|---|
+| 1 · viviendas pequeñas, ingreso bajo | 2 ≤ AveRooms ≤ 4 y MedInc ≤ 3 (2207 distritos) | valor, de menor a mayor | 2800, 5888, 14327, 16187, 15785 | `captura_consola_1.png`, `captura_navegador_1.png` |
+| 2 · ingreso alto, viviendas amplias | 5 ≤ AveRooms ≤ 8 y MedInc ≥ 8 (427 distritos) | valor, de menor a mayor | 11913, 2227, 2228, 2215, 2972 | `captura_consola_2.png`, `captura_navegador_2.png` |
+
+La corrida 2 muestra el contraste: hogares que ganan más de 80.000 USD en
+Riverside, Fresno y Bakersfield con viviendas que valen menos de la mitad que
+en la costa. Ambas se reproducen sin interacción con `generar_capturas.py`
+(junto a otros tres escenarios de ejemplo).
 
 ## Archivos
 
@@ -65,10 +83,10 @@ no depender solo del color.
 | `graficos.py` | Sprint 1, sin cambios | 6 gráficos exploratorios con seaborn |
 | `distritos.py` | **Nuevo** | Filtro previo, orden y selección de hasta 5 distritos por consola |
 | `graficos_plotly.py` | **Nuevo** | Panel interactivo Plotly; trazas reutilizables y `comparar_distritos()` |
-| `generar_capturas.py` | **Nuevo** | Genera los paneles de ejemplo sin interacción (uso como librería) |
-| `test_sprint1.py` | **Nuevo** | Pruebas `unittest`: la lógica del Sprint 1 sigue igual + lo nuevo |
+| `generar_capturas.py` | **Nuevo** | Genera los 5 paneles de ejemplo sin interacción (uso como librería) |
+| `pruebas.py` | **Nuevo** | Pruebas `unittest`: la lógica del Sprint 1 sigue igual + lo nuevo |
 | `salidas/` | Generado | Paneles `.html` (interactivos) y `.png` (capturas) |
-| `capturas/` | Entrega | Capturas de pantalla del panel y de la consola |
+| `capturas/` | Entrega | Capturas de pantalla reales: consola y navegador de las 2 corridas |
 
 ## Reutilización
 
